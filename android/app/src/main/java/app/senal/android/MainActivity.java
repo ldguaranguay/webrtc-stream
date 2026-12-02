@@ -264,7 +264,7 @@ public class MainActivity extends Activity implements UvcSource.Listener {
         Map<String, String> h = new HashMap<>();
         h.put("Cache-Control", "no-store");
         try {
-            Object[] f = uvc.awaitFrame(after, 2500);
+            Object[] f = uvc.awaitFrame(after, 1000);
             String err = uvc.error();
             if (f == null) {
                 if (err != null || !uvc.wanted()) {

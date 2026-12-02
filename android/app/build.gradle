@@ -1,0 +1,63 @@
+plugins {
+    id 'com.android.application'
+}
+
+def senalVersion = "8"
+
+android {
+    namespace 'app.senal.android'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'app.senal.android'
+        minSdk 24
+        targetSdk 35
+        versionCode 8
+        versionName "${senalVersion}.0"
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+
+    signingConfigs {
+        release {
+            // Clave fija para que cada versión nueva se instale encima de la anterior.
+            def ks = System.getenv('SENAL_KEYSTORE')
+            storeFile ks ? file(ks) : file("${rootDir}/senal-release.jks")
+            storePassword System.getenv('SENAL_KEYSTORE_PASSWORD') ?: 'senal-android'
+            keyAlias 'senal'
+            keyPassword System.getenv('SENAL_KEYSTORE_PASSWORD') ?: 'senal-android'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources { excludes += ['META-INF/*.md', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/DEPENDENCIES'] }
+    }
+
+    sourceSets {
+        main { assets.srcDirs += "${buildDir}/generated/senalWeb" }
+    }
+}
+
+// Copia la interfaz web de Señal (carpeta senal/ del repo) dentro del APK, sin modificarla.
+def copySenalWeb = tasks.register('copySenalWeb', Copy) {
+    from("${rootDir}/../senal") { exclude 'sw.js' }
+    into "${buildDir}/generated/senalWeb/senal"
+}
+tasks.named('preBuild') { dependsOn copySenalWeb }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'com.herohan:UVCAndroid:1.0.13'
+}

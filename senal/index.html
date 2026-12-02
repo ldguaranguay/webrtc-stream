@@ -504,7 +504,7 @@ function startSender(){
   $('hudNetTxt').textContent=(kbps/1000).toFixed(1)+' Mbps'+(rtt?' · '+Math.round(rtt)+' ms':'');
  },1000);
  function paintNetIdle(){const m=mode(),br=(m.fixed||m.br[+$('resSel').value]||6000)/1000;$('bars').dataset.q=0;$('hudNetTxt').textContent='hasta '+br.toLocaleString('es',{maximumFractionDigits:1})+' Mbps'}
- const viewerUrl=r=>new URL('ver.html',location.href.split('#')[0]).href.split('?')[0]+'#'+encodeURIComponent(r);
+ const viewerUrl=r=>(window.SENAL_VER_BASE||new URL('ver.html',location.href.split('#')[0]).href.split('?')[0])+'#'+encodeURIComponent(r);
 
  /* ===== conexión con reconexión automática ===== */
  function handleCall(conn){

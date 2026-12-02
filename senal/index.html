@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0b0d">
+<title>Señal</title>
+<style>
+:root{--bg:#0b0b0d;--bg2:#17171a;--panel:#1c1c20;--panel2:#242428;--line:rgba(255,255,255,.07);--ink:#f3f3f5;--mute:#8e8e93;--accent:#0a84ff;--red:#ff453a;--green:#32d74b;--glass:rgba(23,23,26,.72);--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.28);--g:12px;--r:12px}
+:root[data-theme=light]{--bg:#f4f4f6;--bg2:#ececef;--panel:#ffffff;--panel2:#f4f4f6;--line:rgba(0,0,0,.08);--ink:#1c1c1e;--mute:#6e6e73;--accent:#0071e3;--glass:rgba(255,255,255,.72);--shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06)}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;transition:background .3s,color .3s}
+button,select,input{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:var(--g);padding:0 max(var(--g),env(safe-area-inset-right)) max(var(--g),env(safe-area-inset-bottom)) max(var(--g),env(safe-area-inset-left))}
+header{margin:0 calc(-1*max(var(--g),env(safe-area-inset-left)));padding:calc(env(safe-area-inset-top) + 10px) max(var(--g),env(safe-area-inset-right)) 10px max(var(--g),env(safe-area-inset-left));display:flex;align-items:center;gap:var(--g);background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line);position:relative;z-index:5}
+.brand{display:flex;flex-direction:column;flex:1}
+.brand b{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.brand span{font-size:12px;color:var(--mute)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;transition:color .25s,background .25s}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute);transition:background .25s,box-shadow .25s}
+.pill.live{color:var(--red)}.pill.live .dot{background:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 25%,transparent);animation:pulse 1.6s ease-in-out infinite}
+.pill.ok{color:var(--green)}.pill.ok .dot{background:var(--green)}
+.pill.wait .dot{background:var(--accent)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--red) 0%,transparent)}}
+.icon{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--panel2);cursor:pointer;transition:transform .15s,background .2s}
+.icon:active{transform:scale(.92)}
+.icon svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stage{position:relative;border-radius:var(--r);overflow:hidden;background:#000;border:1px solid var(--line);box-shadow:var(--shadow)}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;transition:opacity .4s}
+.stage video.mirror{transform:scaleX(-1)}
+.empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;color:#8e8e93;text-align:center;padding:var(--g);font-size:13px}
+.empty svg{width:40px;height:40px;stroke:#5a5a5f;fill:none;stroke-width:1.4}
+.hud{position:absolute;left:var(--g);top:var(--g);right:var(--g);display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.hud .pill{background:rgba(0,0,0,.5);color:#f3f3f5;border-color:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.dock{display:grid;gap:var(--g);grid-template-columns:minmax(0,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:var(--g);display:grid;gap:var(--g)}
+.lbl{font-size:12px;color:var(--mute);font-weight:500}
+.sel{position:relative;display:flex;align-items:center;height:44px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);padding:0 14px;gap:10px;transition:border-color .2s}
+.sel:focus-within{border-color:var(--accent)}
+.sel>svg{width:17px;height:17px;stroke:var(--mute);fill:none;stroke-width:1.8;flex:none;stroke-linecap:round;stroke-linejoin:round}
+.sel select{flex:1;height:100%;border:0;background:transparent;font-size:15px;font-weight:500;-webkit-appearance:none;appearance:none;outline:none;cursor:pointer;text-overflow:ellipsis;padding-right:18px}
+.sel::after{content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;border-right:1.8px solid var(--mute);border-bottom:1.8px solid var(--mute);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.sel select option{background:var(--panel);color:var(--ink)}
+.ctrls{position:absolute;right:var(--g);bottom:var(--g);display:flex;gap:8px;z-index:3}
+.ctrls .icon{width:44px;height:44px;background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.12);color:#f3f3f5;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.ctrls .icon svg{width:19px;height:19px}
+.ctrls .icon.on{background:var(--green);border-color:transparent;color:#0b0b0d}
+.meter{position:absolute;left:var(--g);bottom:calc(var(--g) + 18px);width:4px;height:0;border-radius:2px;background:var(--green);transition:height .08s linear;z-index:3}
+.stage.max{position:fixed;inset:0;z-index:20;border-radius:0;border:0}
+.stage.max .ctrls{bottom:calc(var(--g) + env(safe-area-inset-bottom));right:calc(var(--g) + env(safe-area-inset-right))}
+.stage.max .hud{top:calc(var(--g) + env(safe-area-inset-top))}
+.stage:fullscreen{border-radius:0;border:0}
+.row{display:flex;gap:var(--g);align-items:center}
+.go{flex:1;height:44px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .25s,transform .15s}
+.go:active{transform:scale(.97)}
+.go.stop{background:var(--red)}
+.go svg{width:16px;height:16px;fill:#fff}
+.link{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 14px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);flex:1.4;transition:opacity .3s}
+.link code{flex:1;font:13px ui-monospace,"SF Mono",Menlo,monospace;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.link.off{opacity:.45;pointer-events:none}
+.link .icon{width:32px;height:32px}
+details{border-top:1px solid var(--line);padding-top:var(--g)}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);font-weight:500}
+summary::-webkit-details-marker{display:none}
+summary svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.2;transition:transform .25s}
+details[open] summary svg{transform:rotate(90deg)}
+.adv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--g);margin-top:var(--g)}
+.f{display:grid;gap:4px}
+.f select,.f input[type=text]{height:34px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:13px;width:100%;-webkit-appearance:none;appearance:none}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:8px;height:34px;font-size:13px}
+.tg{width:42px;height:26px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);position:relative;cursor:pointer;flex:none;transition:background .25s}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .25s cubic-bezier(.3,.7,.2,1)}
+.tg.on{background:var(--green)}.tg.on::after{transform:translateX(16px)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translate(-50%,20px);opacity:0;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--line);padding:10px 16px;border-radius:999px;font-size:13px;box-shadow:var(--shadow);transition:transform .3s,opacity .3s;z-index:9;pointer-events:none;white-space:nowrap}
+.toast.show{transform:translate(-50%,0);opacity:1}
+/* visor */
+.viewer .app{grid-template-rows:auto minmax(0,1fr)}
+.viewer .dock{display:none}
+.big{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:var(--g);color:#8e8e93;font-size:13px}
+.big button{height:44px;padding:0 22px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+@media(min-width:900px) and (min-aspect-ratio:4/3){
+ .app{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr)}
+ header{grid-column:1/-1}
+ .dock{align-content:start}
+ .viewer .app{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header>
+  <div class="brand"><b id="title">Señal</b><span id="sub">Emisor de cámara</span></div>
+  <span class="pill" id="state"><i class="dot"></i><span id="stateTxt">Listo</span></span>
+   <button class="icon" id="themeBtn" title="Tema"><svg viewBox="0 0 24 24" id="themeIco"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+ </header>
+
+ <section class="stage" id="stage">
+  <video id="video" playsinline autoplay muted></video>
+  <div class="empty" id="empty">
+   <svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></svg>
+   <div id="emptyTxt">Selecciona tu cámara y pulsa Iniciar</div>
+  </div>
+  <div class="hud" id="hud" hidden><span class="pill" id="hudRes">—</span><span class="pill" id="hudViewers">0 visores</span><span class="pill" id="hudRate" hidden>—</span></div>
+  <i class="meter" id="meter"></i>
+  <div class="ctrls">
+   <button class="icon" id="micBtn" title="Micrófono"><svg viewBox="0 0 24 24" id="micIco"></svg></button>
+   <button class="icon" id="fsBtn" title="Pantalla completa"><svg viewBox="0 0 24 24" id="fsIco"></svg></button>
+  </div>
+ </section>
+
+ <aside class="dock">
+  <div class="card">
+   <div class="lbl">Fuentes</div>
+   <label class="sel"><svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2l1.5-2h6l1.5 2h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg><select id="camSel" aria-label="Selecciona tu cámara"><option value="" disabled selected>Selecciona tu cámara</option></select></label>
+   <label class="sel"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><select id="micSel" aria-label="Fuente de audio"><option value="" disabled selected>Selecciona el audio</option></select></label>
+   <div class="row">
+    <button class="go" id="goBtn"><svg viewBox="0 0 24 24" id="goIco"><path d="M7 5l12 7-12 7z"/></svg><span id="goTxt">Iniciar</span></button>
+   </div>
+   <div class="link off" id="linkBox"><code id="linkTxt">El enlace aparece al iniciar</code><button class="icon" id="copyBtn" title="Copiar enlace"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
+   <details id="adv">
+    <summary><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>Ajustes avanzados</summary>
+    <div class="adv">
+     <label class="f"><span class="lbl">Resolución</span><select id="resSel"><option value="720">1280×720</option><option value="1080" selected>1920×1080</option><option value="2160">3840×2160</option></select></label>
+     <label class="f"><span class="lbl">Cuadros por segundo</span><select id="fpsSel"><option>24</option><option selected>30</option><option>60</option></select></label>
+     <label class="f"><span class="lbl">Bitrate máximo</span><select id="brSel"><option value="1500">1,5 Mbps</option><option value="3000">3 Mbps</option><option value="6000" selected>6 Mbps</option><option value="10000">10 Mbps</option><option value="20000">20 Mbps</option></select></label>
+     <label class="f"><span class="lbl">Códec preferido</span><select id="codecSel"><option value="">Automático</option><option value="H264">H.264</option><option value="VP8">VP8</option><option value="VP9">VP9</option></select></label>
+     <label class="f"><span class="lbl">Sala</span><input type="text" id="roomIn" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <div class="sw"><span>Espejo en vista previa</span><span class="tg" id="mirrorTg" role="switch"></span></div>
+    </div>
+   </details>
+  </div>
+ </aside>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PREFIX='senal-lite-';
+const hp=new URLSearchParams(location.hash.slice(1)),qs=new URLSearchParams(location.search);
+const viewRoom=hp.get('ver')||qs.get('ver');
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+addEventListener('hashchange',()=>location.reload());
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+/* tema */
+const moon='<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>';
+const sun='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+function setTheme(t){document.documentElement.dataset.theme=t;$('themeIco').innerHTML=t==='dark'?sun:moon;document.querySelector('meta[name=theme-color]').content=t==='dark'?'#0b0b0d':'#f4f4f6';store.set('theme',t)}
+setTheme(store.get('theme')||'dark');
+$('themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400)}
+function setState(txt,kind){$('stateTxt').textContent=txt;$('state').className='pill'+(kind?' '+kind:'')}
+const video=$('video'),stage=$('stage');
+
+/* pantalla completa: nativa si existe (iPad, Mac, PC); en iPhone, a toda la pantalla dentro de la app */
+const fsOpen='<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',fsClose='<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>';
+const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)||stage.classList.contains('max');
+function paintFs(){$('fsIco').innerHTML=isFs()?fsClose:fsOpen}
+$('fsBtn').onclick=()=>{
+ if(isFs()){if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen();stage.classList.remove('max')}
+ else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>stage.classList.add('max'));
+ else if(stage.webkitRequestFullscreen)stage.webkitRequestFullscreen();
+ else stage.classList.add('max');
+ setTimeout(paintFs,60)};
+document.addEventListener('fullscreenchange',paintFs);document.addEventListener('webkitfullscreenchange',paintFs);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('max')){stage.classList.remove('max');paintFs()}});
+paintFs();
+
+const micOn='<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
+const micOff=micOn+'<path d="M4 4l16 16"/>';
+
+if(viewRoom){startViewer(viewRoom)}else{startSender()}
+
+/* ============ EMISOR ============ */
+function startSender(){
+ let stream=null,peer=null,live=false,micEnabled=false;const calls=new Map();
+ let mirror=store.get('mirror')==='1';
+ $('roomIn').value=store.get('room')||Math.random().toString(36).slice(2,8);
+ const tg=(el,v)=>el.classList.toggle('on',v);
+ tg($('mirrorTg'),mirror);
+ $('mirrorTg').onclick=()=>{mirror=!mirror;tg($('mirrorTg'),mirror);store.set('mirror',mirror?'1':'0');video.classList.toggle('mirror',mirror)};
+ video.classList.toggle('mirror',mirror);
+
+ /* listas de cámaras y micrófonos */
+ const builtIn=/front|back|rear|trasera|frontal|delantera|facetime|ultra|telephoto|teleobjetivo|gran angular|wide|integrada|built-?in|dual|triple|truedepth|lidar|iphone|ipad|macbook/i;
+ const nice=l=>l.replace(/^Back /i,'Trasera · ').replace(/^Front /i,'Frontal · ').replace(/Ultra Wide Camera/i,'Ultra gran angular').replace(/Telephoto Camera/i,'Teleobjetivo').replace(/Dual Wide Camera/i,'Dual gran angular').replace(/Triple Camera/i,'Triple').replace(/Dual Camera/i,'Dual').replace(/TrueDepth Camera/i,'TrueDepth').replace(/^(Trasera|Frontal) · Camera$/i,'$1').replace(/ · Camera$/,'');
+ let cams=[],mics=[],granted=false;
+ async function listDevices(){
+  let all=[];try{all=await navigator.mediaDevices.enumerateDevices()}catch(e){}
+  cams=all.filter(d=>d.kind==='videoinput');mics=all.filter(d=>d.kind==='audioinput'&&d.deviceId!=='communications');
+  granted=cams.some(d=>d.label);
+  fill($('camSel'),cams,'Selecciona tu cámara',(d,i)=>d.label?(builtIn.test(d.label)?nice(d.label):d.label+' · USB‑C'):'Cámara '+(i+1),'cam');
+  fill($('micSel'),mics,'Selecciona el audio',(d,i)=>d.label?(d.deviceId==='default'?'Predeterminado':d.label):'Micrófono '+(i+1),'mic');
+ }
+ function fill(sel,list,ph,name,key){
+  const cur=sel.value||store.get(key)||'';
+  sel.innerHTML=`<option value="" disabled>${ph}</option>`+(list.length?list.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(name(d,i))}</option>`).join(''):'<option value="" disabled>Ninguno disponible</option>');
+  sel.value=list.some(d=>d.deviceId===cur)?cur:'';
+ }
+ navigator.mediaDevices?.addEventListener?.('devicechange',async()=>{const n=cams.length;await listDevices();if(cams.length>n)toast('Nueva cámara conectada');else if(cams.length<n)toast('Se desconectó una cámara')});
+ /* el primer toque pide permiso para poder mostrar los nombres */
+ const ask=e=>{if(!granted&&!stream){openSource()}};
+ $('camSel').addEventListener('pointerdown',ask);$('micSel').addEventListener('pointerdown',ask);
+ $('camSel').onchange=()=>{store.set('cam',$('camSel').value);openSource()};
+ $('micSel').onchange=()=>{store.set('mic',$('micSel').value);if(stream)openSource()};
+
+ function constraints(withAudio){
+  const h=+$('resSel').value,w=h===2160?3840:h===1080?1920:1280,fps=+$('fpsSel').value;
+  const v={width:{ideal:w},height:{ideal:h},frameRate:{ideal:fps}};
+  const cam=$('camSel').value;if(cam)v.deviceId={exact:cam};else v.facingMode={ideal:'environment'};
+  let a=false;if(withAudio){a={echoCancellation:false,noiseSuppression:false,autoGainControl:false};const m=$('micSel').value;if(m)a.deviceId={exact:m}}
+  return{video:v,audio:a};
+ }
+ async function openSource(){
+  if(!navigator.mediaDevices?.getUserMedia){toast('Este navegador no permite cámara (abre la app por HTTPS)');return false}
+  let ns=null,err;
+  try{ns=await navigator.mediaDevices.getUserMedia(constraints(true))}catch(e){err=e}
+  if(!ns){try{ns=await navigator.mediaDevices.getUserMedia(constraints(false))}catch(e){err=e}}
+  if(!ns){toast(err&&err.name==='NotAllowedError'?'Permiso de cámara denegado':'No se pudo abrir esa cámara');return false}
+  ns.getAudioTracks().forEach(t=>t.enabled=micEnabled);
+  const old=stream;stream=ns;video.srcObject=stream;video.play().catch(()=>{});$('empty').hidden=true;$('hud').hidden=false;
+  for(const c of calls.values())replaceTracks(c.peerConnection);
+  if(old&&old!==ns)old.getTracks().forEach(t=>t.stop());
+  await listDevices();
+  const vt=stream.getVideoTracks()[0],at=stream.getAudioTracks()[0];
+  if(vt&&!$('camSel').value){const id=vt.getSettings().deviceId;if(id&&cams.some(d=>d.deviceId===id))$('camSel').value=id}
+  if(at&&!$('micSel').value){const id=at.getSettings().deviceId;if(id&&mics.some(d=>d.deviceId===id))$('micSel').value=id}
+  vt.onended=()=>{if(live)toast('La cámara se desconectó')};
+  paintMic();meter();updateHud();return true;
+ }
+ function replaceTracks(pc){if(!pc)return;pc.getSenders().forEach(s=>{const kind=s.track?.kind||(pc.getTransceivers().find(t=>t.sender===s)?.receiver.track.kind);const nt=stream.getTracks().find(t=>t.kind===kind);if(nt)s.replaceTrack(nt).catch(()=>{})});applyBitrate(pc)}
+ function applyBitrate(pc){const br=+$('brSel').value*1000;pc.getSenders().forEach(s=>{if(s.track?.kind!=='video')return;const p=s.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];p.encodings[0].maxBitrate=br;p.degradationPreference='maintain-framerate';s.setParameters(p).catch(()=>{})})}
+ ['resSel','fpsSel'].forEach(id=>$(id).onchange=()=>{if(stream)openSource()});
+ $('brSel').onchange=()=>{for(const c of calls.values())c.peerConnection&&applyBitrate(c.peerConnection)};
+
+ /* micrófono */
+ function paintMic(){const has=!!stream?.getAudioTracks().length;$('micIco').innerHTML=micEnabled?micOn:micOff;$('micBtn').classList.toggle('on',micEnabled);$('micBtn').title=micEnabled?'Silenciar micrófono':'Activar micrófono';$('meter').hidden=!micEnabled||!has}
+ $('micBtn').onclick=async()=>{
+  micEnabled=!micEnabled;
+  if(micEnabled&&stream&&!stream.getAudioTracks().length){await openSource();if(!stream.getAudioTracks().length){micEnabled=false;toast('No hay micrófono disponible')}}
+  stream?.getAudioTracks().forEach(t=>t.enabled=micEnabled);
+  paintMic();toast(micEnabled?'Micrófono activado':'Micrófono silenciado')};
+ let actx,an,raf;
+ function meter(){
+  cancelAnimationFrame(raf);const at=stream?.getAudioTracks()[0];if(!at)return;
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();an=actx.createAnalyser();an.fftSize=256;actx.createMediaStreamSource(new MediaStream([at])).connect(an)}catch(e){return}
+  const buf=new Uint8Array(an.fftSize);
+  const loop=()=>{an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));$('meter').style.height=(micEnabled?Math.min(60,m*1.2):0)+'px';raf=requestAnimationFrame(loop)};loop();
+ }
+ document.addEventListener('pointerdown',()=>actx&&actx.state==='suspended'&&actx.resume(),{passive:true});
+
+ function sdpCodec(sdp){const c=$('codecSel').value;if(!c)return sdp;const lines=sdp.split('\r\n');const mi=lines.findIndex(l=>l.startsWith('m=video'));if(mi<0)return sdp;
+  const pts=lines.filter(l=>new RegExp('^a=rtpmap:\\d+ '+c+'/','i').test(l)).map(l=>l.split(':')[1].split(' ')[0]);if(!pts.length)return sdp;
+  const parts=lines[mi].split(' '),head=parts.slice(0,3),rest=parts.slice(3);lines[mi]=head.concat(pts,rest.filter(p=>!pts.includes(p))).join(' ');return lines.join('\r\n')}
+
+ function updateHud(){
+  const s=stream?.getVideoTracks()[0]?.getSettings?.()||{};
+  $('hudRes').textContent=(s.width&&s.height?`${s.width}×${s.height}`:'—')+(s.frameRate?` · ${Math.round(s.frameRate)} fps`:'');
+  $('hudViewers').textContent=calls.size+(calls.size===1?' visor':' visores');
+  $('hudViewers').className='pill'+(calls.size?' ok':'');
+ }
+ const viewerUrl=r=>location.href.split('#')[0].split('?')[0]+(location.search&&!/ver=/.test(location.search)?location.search:'')+'#ver='+encodeURIComponent(r);
+
+ async function start(){
+  const room=($('roomIn').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'')||Math.random().toString(36).slice(2,8));
+  $('roomIn').value=room;store.set('room',room);
+  setState('Conectando','wait');
+  if(!stream&&!(await openSource())){setState('Listo');return}
+  if(typeof Peer==='undefined'){setState('Sin señalización');toast('No se pudo cargar PeerJS (revisa la conexión)');return}
+  live=true;setGo();$('roomIn').disabled=true;
+  peer=new Peer(PREFIX+room,{debug:0});
+  peer.on('open',()=>{setState('En vivo','live');$('linkTxt').textContent=viewerUrl(room);$('linkBox').classList.remove('off')});
+  peer.on('connection',conn=>{
+   conn.on('open',()=>{
+    const call=peer.call(conn.peer,stream,{sdpTransform:sdpCodec});
+    calls.set(conn.peer,call);updateHud();
+    const pc=call.peerConnection;
+    const chk=setInterval(()=>{if(pc&&pc.connectionState==='connected'){applyBitrate(pc);clearInterval(chk)}},300);
+    const drop=()=>{clearInterval(chk);if(calls.get(conn.peer)===call){calls.delete(conn.peer);updateHud()}};
+    call.on('close',drop);call.on('error',drop);conn.on('close',()=>{call.close();drop()});
+    pc&&pc.addEventListener('connectionstatechange',()=>{if(['failed','closed','disconnected'].includes(pc.connectionState))setTimeout(()=>{if(pc.connectionState!=='connected'){call.close();drop()}},4000)});
+   });
+  });
+  peer.on('disconnected',()=>{if(live){setState('Reconectando','wait');setTimeout(()=>live&&peer&&!peer.destroyed&&peer.reconnect(),1000)}});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){toast('Esa sala ya está en uso, cambia el nombre');stop()}else if(e.type!=='peer-unavailable'){toast('Error de conexión: '+e.type)}});
+ }
+ function stop(){
+  live=false;for(const c of calls.values())c.close();calls.clear();
+  if(peer){peer.destroy();peer=null}
+  setState('Listo');setGo();$('roomIn').disabled=false;
+  $('linkBox').classList.add('off');$('linkTxt').textContent='El enlace aparece al iniciar';updateHud();
+ }
+ function setGo(){$('goBtn').classList.toggle('stop',live);$('goTxt').textContent=live?'Detener':'Iniciar';$('goIco').innerHTML=live?'<rect x="6" y="6" width="12" height="12" rx="2.5"/>':'<path d="M7 5l12 7-12 7z"/>'}
+ $('goBtn').onclick=()=>live?stop():start();
+ $('copyBtn').onclick=async()=>{const u=$('linkTxt').textContent;try{await navigator.clipboard.writeText(u);toast('Enlace copiado')}catch(e){if(navigator.share)navigator.share({url:u}).catch(()=>{});else toast(u)}};
+ paintMic();listDevices();
+ setInterval(()=>{if(stream)updateHud()},2000);
+ navigator.permissions?.query({name:'camera'}).then(p=>{if(p.state==='granted')openSource()}).catch(()=>{});
+}
+
+/* ============ VISOR ============ */
+function startViewer(room){
+ document.body.classList.add('viewer');
+ $('title').textContent='Señal · '+room;$('sub').textContent='Visor';
+ video.muted=true;
+ $('emptyTxt').textContent='Esperando la señal del emisor…';
+ /* en el visor el icono de micrófono es el altavoz */
+ const spkOn='<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',spkOff='<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>';
+ const paintSpk=()=>{$('micIco').innerHTML=video.muted?spkOff:spkOn;$('micBtn').classList.toggle('on',!video.muted);$('micBtn').title=video.muted?'Activar sonido':'Silenciar'};
+ $('micBtn').onclick=()=>{video.muted=!video.muted;video.play().catch(()=>{});paintSpk()};paintSpk();$('meter').hidden=true;
+ let peer,retry,lastBytes=0,lastT=0;
+ function connect(){
+  if(typeof Peer==='undefined'){setState('Sin señalización');$('emptyTxt').textContent='No se pudo cargar PeerJS';return}
+  setState('Conectando','wait');
+  peer=new Peer({debug:0});
+  peer.on('open',()=>{const conn=peer.connect(PREFIX+room,{reliable:true});conn.on('close',()=>lost())});
+  peer.on('call',call=>{
+   call.answer();
+   call.on('stream',s=>{video.srcObject=s;$('empty').hidden=true;$('hud').hidden=false;$('hudViewers').hidden=true;setState('En vivo','live');video.play().catch(()=>{});stats(call.peerConnection)});
+   call.on('close',lost);
+  });
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){setState('Sin emisor');$('emptyTxt').textContent='El emisor no está en vivo. Reintentando…'}schedule()});
+ }
+ function lost(){video.srcObject=null;$('empty').hidden=false;$('hud').hidden=true;$('emptyTxt').textContent='Señal perdida. Reintentando…';setState('Reconectando','wait');schedule()}
+ function schedule(){clearTimeout(retry);retry=setTimeout(()=>{try{peer&&peer.destroy()}catch(e){}connect()},3000)}
+ function stats(pc){const iv=setInterval(async()=>{if(!pc||pc.connectionState==='closed'){clearInterval(iv);return}const r=await pc.getStats();r.forEach(s=>{if(s.type==='inbound-rtp'&&s.kind==='video'){const now=s.timestamp,kb=lastT?((s.bytesReceived-lastBytes)*8/(now-lastT)):0;lastBytes=s.bytesReceived;lastT=now;$('hudRes').textContent=`${s.frameWidth||'—'}×${s.frameHeight||'—'} · ${Math.round(s.framesPerSecond||0)} fps`;$('hudRate').hidden=false;$('hudRate').textContent=(kb/1000).toFixed(1)+' Mbps'}})},1000)}
+ connect();
+}
+}
+</script>
+</body>
+</html>

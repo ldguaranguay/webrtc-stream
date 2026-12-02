@@ -255,7 +255,7 @@ body.studio .toast{bottom:calc(var(--B) + var(--tray) + 68px)}
    <div class="link off" id="linkBox"><code id="linkTxt">El enlace aparece al iniciar</code><button class="icon" id="copyBtn" title="Copiar enlace"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
    <button class="icon srcbtn" id="srcBtn" title="Fuentes"><svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2l1.5-2h6l1.5 2h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
    <details id="adv">
-    <summary><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><svg class="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes avanzados<span class="ver">v8</span></summary>
+    <summary><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><svg class="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes avanzados<span class="ver">v8.1</span></summary>
     <div class="adv">
      <label class="f wide"><span class="lbl">Modo de red</span><select id="netSel">
       <option value="auto" selected>Automático · se adapta a la red</option>
@@ -282,7 +282,7 @@ body.studio .toast{bottom:calc(var(--B) + var(--tray) + 68px)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const VERSION='v8';
+const VERSION='v8.1';
 const $=id=>document.getElementById(id);
 const PREFIX='senal-lite-';
 /* STUN públicos + TURN de respaldo para redes que bloquean la conexión directa */
@@ -359,7 +359,7 @@ if(!viewRoom)startSender();
 
 /* ============ EMISOR ============ */
 function startSender(){
- let stream=null,peer=null,live=false,micEnabled=false,room='',retries=0,retryT;const calls=new Map();
+ let stream=null,peer=null,live=false,micEnabled=false,room='',retries=0,retryT,openT,everOpened=false;const calls=new Map();
  let mirror=store.get('mirror')==='1';
  $('roomIn').value=store.get('room')||Math.random().toString(36).slice(2,8);
  const tg=(el,v)=>el.classList.toggle('on',v);
@@ -521,14 +521,17 @@ function startSender(){
   clearTimeout(retryT);
   if(peer){try{peer.destroy()}catch(e){}}
   peer=new Peer(PREFIX+room,{debug:0,config:{iceServers:ICE,iceCandidatePoolSize:4}});
-  peer.on('open',()=>{retries=0;setState('En vivo','live');$('linkTxt').textContent=viewerUrl(room);$('linkBox').classList.remove('off')});
+  clearTimeout(openT);openT=setTimeout(()=>{if(live&&peer&&!peer.open){toast('Sin respuesta del servidor, reintentando…');again()}},10000);
+  peer.on('open',()=>{clearTimeout(openT);everOpened=true;retries=0;setState('En vivo','live');$('linkTxt').textContent=viewerUrl(room);$('linkBox').classList.remove('off')});
   peer.on('connection',conn=>conn.on('open',()=>handleCall(conn)));
   peer.on('disconnected',()=>{if(!live)return;setState('Reconectando','wait');setTimeout(()=>{if(live&&peer&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch(e){again()}},800)});
   peer.on('error',e=>{if(!live)return;if(e.type==='peer-unavailable')return;
-   if(e.type==='unavailable-id'&&retries>8&&!calls.size){toast('Esa sala ya está en uso, cambia el nombre');stop();return}
+   /* sala ocupada (otra pestaña o la app abierta en otro lado): se crea una nueva al instante para que siempre haya enlace */
+   if(e.type==='unavailable-id'&&(!everOpened||retries>4)){room=Math.random().toString(36).slice(2,8);$('roomIn').value=room;store.set('room',room);toast('Esa sala estaba en uso: se creó una nueva');retries=0;connectPeer();return}
    again()});
  }
  function again(){if(!live)return;setState('Reconectando','wait');retries++;clearTimeout(retryT);retryT=setTimeout(connectPeer,Math.min(1000*2**Math.min(retries,4),15000))}
+ addEventListener('pagehide',e=>{if(!e.persisted&&peer)try{peer.destroy()}catch(_){}});
  addEventListener('online',()=>{if(live&&(!peer||peer.disconnected||peer.destroyed)){retries=0;connectPeer()}});
 
  async function start(){
@@ -537,11 +540,11 @@ function startSender(){
   setState('Conectando','wait');
   if(!stream&&!(await openSource())){setState('Listo');return}
   if(typeof Peer==='undefined'){setState('Sin señalización');toast('No se pudo cargar la conexión. Revisa internet');return}
-  live=true;liveSince=Date.now();retries=0;setGo();$('roomIn').disabled=true;holdWake();
+  live=true;liveSince=Date.now();retries=0;everOpened=false;setGo();$('roomIn').disabled=true;holdWake();
   connectPeer();
  }
  function stop(){
-  live=false;liveSince=0;clearTimeout(retryT);for(const c of calls.values())try{c.close()}catch(e){}calls.clear();
+  live=false;liveSince=0;clearTimeout(retryT);clearTimeout(openT);for(const c of calls.values())try{c.close()}catch(e){}calls.clear();
   if(peer){peer.destroy();peer=null}
   dropWake();setState('Listo');setGo();$('roomIn').disabled=false;
   $('linkBox').classList.add('off');$('linkTxt').textContent='El enlace aparece al iniciar';updateHud();

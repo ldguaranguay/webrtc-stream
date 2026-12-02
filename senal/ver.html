@@ -50,8 +50,9 @@ function connect(){
   call.on('stream',s=>{v.srcObject=s;w.classList.add('off');play()});
   call.on('close',wait);
   const pc=call.peerConnection;pc&&pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState==='failed')wait();else if(pc.connectionState==='disconnected')setTimeout(()=>{if(pc.connectionState!=='connected')wait()},6000)});
-  /* pequeño colchón para que la imagen no se corte con redes inestables */
-  setTimeout(()=>{try{pc.getReceivers().forEach(r=>{if('jitterBufferTarget' in r)r.jitterBufferTarget=120})}catch(e){}},500);
+  /* latencia mínima: el navegador no guarda video de reserva */
+  const low=()=>{try{pc.getReceivers().forEach(r=>{if('jitterBufferTarget' in r)r.jitterBufferTarget=0;if('playoutDelayHint' in r)r.playoutDelayHint=0;else try{r.playoutDelayHint=0}catch(e){}})}catch(e){}};
+  low();pc.addEventListener('track',low);const li=setInterval(()=>{if(pc.connectionState==='closed')clearInterval(li);else low()},2000);
  });
  peer.on('error',wait);
  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});

@@ -15,14 +15,12 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-
-      - uses: android-actions/setup-android@v3
 
       # Clave de firma: la misma en cada compilación para que las versiones nuevas se instalen encima.
       # Si existe el secreto SENAL_KEYSTORE_B64 se usa ese; si no, se guarda una en la caché de Actions.
@@ -44,8 +42,10 @@ jobs:
       - name: Compilar APK
         working-directory: android
         run: |
+          set -o pipefail
+          echo "ANDROID_HOME=$ANDROID_HOME" | tee ../build.log
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon --stacktrace assembleRelease 2>&1 | tee -a ../build.log
           cp app/build/outputs/apk/release/app-release.apk ../senal-android.apk
           ls -la ../senal-android.apk
 
@@ -64,3 +64,16 @@ jobs:
             --target "$GITHUB_SHA" --prerelease \
             --title "Señal para Android (${GITHUB_REF_NAME})" \
             --notes "APK de Señal v8 para Android, compilado desde ${GITHUB_SHA::7}."
+
+      # Registro de la compilación, para poder revisarlo si algo falla.
+      - name: Publicar registro
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch build.log
+          TAG="android-log-${GITHUB_REF_NAME//\//-}"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          tail -c 900000 build.log > build-tail.log
+          gh release create "$TAG" build-tail.log --target "$GITHUB_SHA" --prerelease \
+            --title "Registro de compilación Android" --notes "Resultado: ${{ job.status }}"

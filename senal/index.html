@@ -51,6 +51,20 @@ header{margin:0 calc(-1*max(var(--g),env(safe-area-inset-left)));padding:calc(en
 .ctrls .icon.on{background:var(--green);border-color:transparent;color:#0b0b0d}
 .meter{position:absolute;left:var(--g);bottom:calc(var(--g) + 18px);width:4px;height:0;border-radius:2px;background:var(--green);transition:height .08s linear;z-index:3}
 .stage:fullscreen{border-radius:0;border:0}
+.stage.max{position:fixed;inset:0;z-index:50;border-radius:0;border:0;box-shadow:none}
+.stage.max .ctrls{bottom:calc(var(--g) + env(safe-area-inset-bottom));right:calc(var(--g) + env(safe-area-inset-right))}
+.stage.max .hud{top:calc(var(--g) + env(safe-area-inset-top));left:calc(var(--g) + env(safe-area-inset-left))}
+.stage:fullscreen,.stage:-webkit-full-screen{width:100%;height:100%;border-radius:0;border:0}
+.ver{margin-left:auto;font-size:11px;color:var(--mute);opacity:.6}
+/* horizontal en teléfono: video a la izquierda, controles a la derecha */
+@media (orientation:landscape) and (max-height:600px){
+ .app{grid-template-columns:minmax(0,1fr) minmax(260px,34%);grid-template-rows:auto minmax(0,1fr)}
+ header{grid-column:1/-1;padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:6px}
+ .brand span{display:none}
+ .dock{overflow-y:auto;-webkit-overflow-scrolling:touch;align-content:start;overscroll-behavior:contain;border-radius:var(--r)}
+ .card{gap:8px;padding:10px}
+ .viewer .app{grid-template-columns:1fr}
+}
 .row{display:flex;gap:var(--g);align-items:center}
 .go{flex:1;height:44px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .25s,transform .15s}
 .go:active{transform:scale(.97)}
@@ -124,7 +138,7 @@ details[open] summary svg{transform:rotate(90deg)}
    </div>
    <div class="link off" id="linkBox"><code id="linkTxt">El enlace aparece al iniciar</code><button class="icon" id="copyBtn" title="Copiar enlace"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
    <details id="adv">
-    <summary><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>Ajustes avanzados</summary>
+    <summary><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>Ajustes avanzados<span class="ver">v5</span></summary>
     <div class="adv">
      <label class="f"><span class="lbl">Resolución</span><select id="resSel"><option value="720">1280×720</option><option value="1080" selected>1920×1080</option><option value="2160">3840×2160</option></select></label>
      <label class="f"><span class="lbl">Cuadros por segundo</span><select id="fpsSel"><option>24</option><option selected>30</option><option>60</option></select></label>
@@ -163,16 +177,26 @@ const video=$('video'),stage=$('stage');
 
 /* pantalla completa: nativa si existe (iPad, Mac, PC); en iPhone, a toda la pantalla dentro de la app */
 const fsOpen='<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',fsClose='<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>';
-const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)||stage.classList.contains('max');
 function paintFs(){$('fsIco').innerHTML=isFs()?fsClose:fsOpen}
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function exitFs(){if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen();stage.classList.remove('max');paintFs()}
+function immersive(){stage.classList.add('max');paintFs();if(!standalone)toast('Para ocultar Safari del todo: Compartir → Añadir a pantalla de inicio')}
 $('fsBtn').onclick=()=>{
- if(document.fullscreenElement){document.exitFullscreen();return}
- if(document.webkitFullscreenElement){document.webkitExitFullscreen();return}
+ if(isFs()){exitFs();return}
  const fsOk=document.fullscreenEnabled||document.webkitFullscreenEnabled;
- if(fsOk&&stage.requestFullscreen)stage.requestFullscreen({navigationUI:'hide'}).catch(()=>video.webkitEnterFullscreen&&video.webkitEnterFullscreen());
- else if(fsOk&&stage.webkitRequestFullscreen)stage.webkitRequestFullscreen();
- else if(video.webkitEnterFullscreen){try{video.webkitEnterFullscreen()}catch(e){toast('Pulsa Iniciar o elige una cámara primero')}}
+ if(fsOk&&stage.requestFullscreen){stage.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation?.unlock?.()).catch(()=>immersive())}
+ else if(fsOk&&stage.webkitRequestFullscreen){stage.webkitRequestFullscreen()}
+ else if(video.webkitEnterFullscreen&&video.srcObject){
+  /* iPhone: reproductor nativo de iOS a pantalla completa (gira con el teléfono) */
+  let entered=false;const on=()=>{entered=true};video.addEventListener('webkitbeginfullscreen',on,{once:true});
+  try{video.webkitEnterFullscreen()}catch(e){}
+  setTimeout(()=>{if(!entered&&!video.webkitDisplayingFullscreen)immersive()},700);
+ }
+ else if(!video.srcObject){toast('Elige una cámara primero')}
+ else immersive();
  setTimeout(paintFs,80)};
+video.addEventListener('webkitendfullscreen',()=>{setTimeout(()=>video.play().catch(()=>{}),50);paintFs()});
 document.addEventListener('fullscreenchange',paintFs);document.addEventListener('webkitfullscreenchange',paintFs);
 paintFs();
 

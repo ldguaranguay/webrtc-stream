@@ -419,7 +419,7 @@ function startSender(){
   const vt=stream.getVideoTracks()[0],at=stream.getAudioTracks()[0];
   if(vt&&!$('camSel').value){const id=vt.getSettings().deviceId;if(id&&cams.some(d=>d.deviceId===id))$('camSel').value=id}
   if(at&&!$('micSel').value){const id=at.getSettings().deviceId;if(id&&mics.some(d=>d.deviceId===id))$('micSel').value=id}
-  vt.onended=()=>{if(live){toast('La cámara se desconectó, reintentando…');setTimeout(()=>live&&openSource(),1500)}};
+  vt.onended=()=>{if(stream!==ns)return;toast(live?'La cámara se desconectó, reintentando…':'Reconectando la cámara…');setTimeout(()=>{if(stream===ns)openSource()},live?1200:600)};
   paintMic();meter();updateHud();return true;
  }
 

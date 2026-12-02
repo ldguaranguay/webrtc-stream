@@ -45,10 +45,7 @@ final class UvcSource {
     private volatile boolean opened, deviceOpen;
     private UsbDevice pending;
 
-    // último cuadro listo para la página
-    private final Object lock = new Object();
-    private byte[] jpeg;
-    private long seq;
+    private final FrameHub hub;
 
     private volatile int frameW, frameH, frameFps;
     private volatile boolean probing;      // primer cuadro en modo RAW: ¿llega ya en JPEG?
@@ -56,7 +53,7 @@ final class UvcSource {
     private final AtomicBoolean encoding = new AtomicBoolean();
     private byte[] nv21;
 
-    UvcSource(Listener l) { listener = l; }
+    UvcSource(Listener l, FrameHub h) { listener = l; hub = h; }
 
     void init() {
         if (helper != null) return;
@@ -104,6 +101,7 @@ final class UvcSource {
         reqW = w > 0 ? w : 1920; reqH = h > 0 ? h : 1080; reqFps = fps > 0 ? fps : 30;
         error = null;
         wanted = true;
+        hub.begin();
         main.post(() -> {
             if (helper == null) return;
             UsbDevice d = l.get(0);
@@ -128,25 +126,10 @@ final class UvcSource {
             try { helper.closeCamera(); } catch (Throwable ignored) { }
             opened = false;
         });
-        synchronized (lock) { jpeg = null; lock.notifyAll(); }
     }
 
     String error() { return error; }
     boolean wanted() { return wanted; }
-
-    /** Espera un cuadro más nuevo que {@code after}. Devuelve {seq, bytes} o null si no llegó a tiempo. */
-    Object[] awaitFrame(long after, long timeoutMs) throws InterruptedException {
-        long end = System.currentTimeMillis() + timeoutMs;
-        synchronized (lock) {
-            while ((jpeg == null || seq <= after) && wanted && error == null) {
-                long left = end - System.currentTimeMillis();
-                if (left <= 0) return null;
-                lock.wait(left);
-            }
-            if (jpeg == null || seq <= after) return null;
-            return new Object[]{seq, jpeg};
-        }
-    }
 
     // ---------------------------------------------------------------------------------------
 
@@ -231,16 +214,12 @@ final class UvcSource {
     };
 
     private void publish(byte[] b) {
-        synchronized (lock) {
-            jpeg = b;
-            seq++;
-            lock.notifyAll();
-        }
+        if (wanted) hub.publish(b, 0);
     }
 
     private void fail(String why) {
         error = why;
-        synchronized (lock) { lock.notifyAll(); }
+        if (wanted) hub.fail(why);
     }
 
     private final ICameraHelper.StateCallback callback = new ICameraHelper.StateCallback() {

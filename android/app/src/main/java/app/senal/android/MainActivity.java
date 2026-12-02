@@ -58,6 +58,9 @@ public class MainActivity extends Activity implements UvcSource.Listener {
     private PermissionRequest pendingWebPermission;
     private WebViewAssetLoader assets;
     private UvcSource uvc;
+    private CamSource cam;
+    private final FrameHub hub = new FrameHub();
+    private String activeNative;
     private String shim;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -86,8 +89,9 @@ public class MainActivity extends Activity implements UvcSource.Listener {
         });
 
         shim = readAsset("senal-android.js");
-        uvc = new UvcSource(this);
+        uvc = new UvcSource(this, hub);
         uvc.init();
+        cam = new CamSource(this, hub);
 
         assets = new WebViewAssetLoader.Builder()
                 .setDomain(HOST)
@@ -127,7 +131,13 @@ public class MainActivity extends Activity implements UvcSource.Listener {
         onDevicesChanged();   // llegó una capturadora USB
     }
 
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if (cam != null) cam.updateRotation();
+    }
+
     @Override protected void onDestroy() {
+        if (cam != null) cam.stop();
         if (uvc != null) uvc.release();
         if (web != null) { web.destroy(); }
         super.onDestroy();
@@ -264,16 +274,17 @@ public class MainActivity extends Activity implements UvcSource.Listener {
         Map<String, String> h = new HashMap<>();
         h.put("Cache-Control", "no-store");
         try {
-            Object[] f = uvc.awaitFrame(after, 1000);
-            String err = uvc.error();
+            Object[] f = hub.await(after, 1000);
+            String err = hub.error();
             if (f == null) {
-                if (err != null || !uvc.wanted()) {
+                if (err != null || !hub.wanted()) {
                     return new WebResourceResponse("text/plain", "utf-8", 410, "Gone", h,
                             new ByteArrayInputStream((err != null ? err : "Capturadora detenida").getBytes(StandardCharsets.UTF_8)));
                 }
                 return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", h, new ByteArrayInputStream(new byte[0]));
             }
             h.put("X-Seq", String.valueOf(f[0]));
+            h.put("X-Rot", String.valueOf(f[2]));
             return new WebResourceResponse("image/jpeg", null, 200, "OK", h, new ByteArrayInputStream((byte[]) f[1]));
         } catch (InterruptedException e) {
             return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", h, new ByteArrayInputStream(new byte[0]));
@@ -304,15 +315,29 @@ public class MainActivity extends Activity implements UvcSource.Listener {
             return n == null ? "{\"present\":false}" : "{\"present\":true,\"name\":" + jsonStr(n) + "}";
         }
 
-        @JavascriptInterface public String uvcStart(int w, int h, int fps) {
+        @JavascriptInterface public String cameraCatalog() { return cam.catalog(); }
+
+        /** spec = "uvc" (capturadora) o "idLógico|idFísico|zoom" (lente del teléfono). */
+        @JavascriptInterface public synchronized String nativeStart(String spec, int w, int h, int fps) {
             if (!has(Manifest.permission.CAMERA)) {
                 runOnUiThread(MainActivity.this::askRuntimePermissions);
-                return "Android necesita el permiso de cámara para usar la capturadora USB";
+                return "Android necesita el permiso de cámara";
             }
-            return uvc.start(w, h, fps);
+            boolean isUvc = "uvc".equals(spec);
+            if (activeNative != null && !activeNative.equals(spec)) {
+                if ("uvc".equals(activeNative)) uvc.stop(); else cam.stop();
+            }
+            String r = isUvc ? uvc.start(w, h, fps) : cam.start(spec, w, h, fps);
+            activeNative = r.isEmpty() ? spec : null;
+            return r;
         }
 
-        @JavascriptInterface public void uvcStop() { uvc.stop(); }
+        @JavascriptInterface public synchronized void nativeStop() {
+            uvc.stop();
+            cam.stop();
+            hub.end();
+            activeNative = null;
+        }
 
         @JavascriptInterface public String uvcSettings() { return uvc.settingsJson(); }
 

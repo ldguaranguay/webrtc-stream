@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Señal</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;outline:none}
+video::-webkit-media-controls{display:none!important}
+#w{position:fixed;inset:0;display:grid;place-items:center;color:#3a3a3e;font:12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;pointer-events:none;transition:opacity .4s}
+#w.off{opacity:0}
+</style>
+</head>
+<body>
+<video id="v" playsinline autoplay disablepictureinpicture></video>
+<div id="w">Esperando señal…</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+/* Reproductor en vivo: solo video. Toque = sonido, doble toque = pantalla completa. Nunca se queda en pausa. */
+const PREFIX='senal-lite-';
+const room=decodeURIComponent(location.hash.slice(1)).replace(/^ver=/,'').trim();
+const v=document.getElementById('v'),w=document.getElementById('w');
+if(room)document.title='Señal · '+room;
+const play=()=>{if(!v.srcObject)return;const p=v.play();if(p)p.catch(()=>{if(!v.muted){v.muted=true;v.play().catch(()=>{})}})};
+v.addEventListener('pause',()=>setTimeout(play,30));
+v.addEventListener('webkitendfullscreen',()=>setTimeout(play,60));
+document.addEventListener('fullscreenchange',()=>setTimeout(play,60));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)play()});
+setInterval(play,1000);
+let last=0;
+addEventListener('click',()=>{const now=Date.now();
+ if(now-last<350){if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen&&document.fullscreenEnabled)document.documentElement.requestFullscreen().catch(()=>{});else if(v.webkitEnterFullscreen)try{v.webkitEnterFullscreen()}catch(e){}}
+ else if(v.muted){v.muted=false;play()}
+ last=now});
+addEventListener('hashchange',()=>location.reload());
+let peer,retry;
+function wait(){v.srcObject=null;w.classList.remove('off');clearTimeout(retry);retry=setTimeout(connect,3000)}
+function connect(){
+ if(!room){w.textContent='Enlace sin sala';return}
+ if(typeof Peer==='undefined'){w.textContent='Sin conexión';retry=setTimeout(()=>location.reload(),10000);return}
+ try{peer&&peer.destroy()}catch(e){}
+ peer=new Peer({debug:0});
+ peer.on('open',()=>{const c=peer.connect(PREFIX+room,{reliable:true});c.on('close',wait)});
+ peer.on('call',call=>{call.answer();
+  call.on('stream',s=>{v.srcObject=s;w.classList.add('off');play()});
+  call.on('close',wait);
+  const pc=call.peerConnection;pc&&pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState==='failed')wait()});
+ });
+ peer.on('error',wait);
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+}
+connect();
+}
+</script>
+</body>
+</html>

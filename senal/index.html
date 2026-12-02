@@ -115,7 +115,7 @@ details[open] summary svg{transform:rotate(90deg)}
  </header>
 
  <section class="stage" id="stage">
-  <video id="video" playsinline autoplay muted></video>
+  <video id="video" playsinline autoplay muted disablepictureinpicture></video>
   <div class="empty" id="empty">
    <svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></svg>
    <div id="emptyTxt">Selecciona tu cámara y pulsa Iniciar</div>
@@ -138,7 +138,7 @@ details[open] summary svg{transform:rotate(90deg)}
    </div>
    <div class="link off" id="linkBox"><code id="linkTxt">El enlace aparece al iniciar</code><button class="icon" id="copyBtn" title="Copiar enlace"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
    <details id="adv">
-    <summary><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>Ajustes avanzados<span class="ver">v5</span></summary>
+    <summary><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>Ajustes avanzados<span class="ver">v6</span></summary>
     <div class="adv">
      <label class="f"><span class="lbl">Resolución</span><select id="resSel"><option value="720">1280×720</option><option value="1080" selected>1920×1080</option><option value="2160">3840×2160</option></select></label>
      <label class="f"><span class="lbl">Cuadros por segundo</span><select id="fpsSel"><option>24</option><option selected>30</option><option>60</option></select></label>
@@ -197,13 +197,19 @@ $('fsBtn').onclick=()=>{
  else immersive();
  setTimeout(paintFs,80)};
 video.addEventListener('webkitendfullscreen',()=>{setTimeout(()=>video.play().catch(()=>{}),50);paintFs()});
+/* en vivo: nunca se queda en pausa */
+const keepLive=()=>{if(video.srcObject&&video.paused)video.play().catch(()=>{})};
+video.addEventListener('pause',()=>setTimeout(keepLive,30));
+['webkitbeginfullscreen','fullscreenchange','webkitfullscreenchange'].forEach(ev=>(ev.startsWith('webkitbegin')?video:document).addEventListener(ev,()=>setTimeout(keepLive,60)));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepLive()});
+setInterval(keepLive,1000);
 document.addEventListener('fullscreenchange',paintFs);document.addEventListener('webkitfullscreenchange',paintFs);
 paintFs();
 
 const micOn='<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
 const micOff=micOn+'<path d="M4 4l16 16"/>';
 
-if(viewRoom){startViewer(viewRoom)}else{startSender()}
+if(viewRoom){location.replace(new URL('ver.html',location.href.split('#')[0]).href.split('?')[0]+'#'+encodeURIComponent(viewRoom))}else{startSender()}
 
 /* ============ EMISOR ============ */
 function startSender(){
@@ -293,7 +299,7 @@ function startSender(){
   $('hudViewers').textContent=calls.size+(calls.size===1?' visor':' visores');
   $('hudViewers').className='pill'+(calls.size?' ok':'');
  }
- const viewerUrl=r=>location.href.split('#')[0].split('?')[0]+(location.search&&!/ver=/.test(location.search)?location.search:'')+'#ver='+encodeURIComponent(r);
+ const viewerUrl=r=>new URL('ver.html',location.href.split('#')[0]).href.split('?')[0]+'#'+encodeURIComponent(r);
 
  async function start(){
   const room=($('roomIn').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'')||Math.random().toString(36).slice(2,8));

@@ -21,6 +21,7 @@ video::-webkit-media-controls{display:none!important}
 {
 /* Reproductor en vivo: solo video. Toque = sonido, doble toque = pantalla completa. Nunca se queda en pausa. */
 const PREFIX='senal-lite-';
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
 const room=decodeURIComponent(location.hash.slice(1)).replace(/^ver=/,'').trim();
 const v=document.getElementById('v'),w=document.getElementById('w');
 if(room)document.title='Señal · '+room;
@@ -36,18 +37,21 @@ addEventListener('click',()=>{const now=Date.now();
  else if(v.muted){v.muted=false;play()}
  last=now});
 addEventListener('hashchange',()=>location.reload());
+addEventListener('online',()=>{if(!v.srcObject)connect()});
 let peer,retry;
 function wait(){v.srcObject=null;w.classList.remove('off');clearTimeout(retry);retry=setTimeout(connect,3000)}
 function connect(){
  if(!room){w.textContent='Enlace sin sala';return}
  if(typeof Peer==='undefined'){w.textContent='Sin conexión';retry=setTimeout(()=>location.reload(),10000);return}
  try{peer&&peer.destroy()}catch(e){}
- peer=new Peer({debug:0});
+ peer=new Peer({debug:0,config:{iceServers:ICE}});
  peer.on('open',()=>{const c=peer.connect(PREFIX+room,{reliable:true});c.on('close',wait)});
  peer.on('call',call=>{call.answer();
   call.on('stream',s=>{v.srcObject=s;w.classList.add('off');play()});
   call.on('close',wait);
-  const pc=call.peerConnection;pc&&pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState==='failed')wait()});
+  const pc=call.peerConnection;pc&&pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState==='failed')wait();else if(pc.connectionState==='disconnected')setTimeout(()=>{if(pc.connectionState!=='connected')wait()},6000)});
+  /* pequeño colchón para que la imagen no se corte con redes inestables */
+  setTimeout(()=>{try{pc.getReceivers().forEach(r=>{if('jitterBufferTarget' in r)r.jitterBufferTarget=120})}catch(e){}},500);
  });
  peer.on('error',wait);
  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});

@@ -50,9 +50,6 @@ header{margin:0 calc(-1*max(var(--g),env(safe-area-inset-left)));padding:calc(en
 .ctrls .icon svg{width:19px;height:19px}
 .ctrls .icon.on{background:var(--green);border-color:transparent;color:#0b0b0d}
 .meter{position:absolute;left:var(--g);bottom:calc(var(--g) + 18px);width:4px;height:0;border-radius:2px;background:var(--green);transition:height .08s linear;z-index:3}
-.stage.max{position:fixed;inset:0;z-index:20;border-radius:0;border:0}
-.stage.max .ctrls{bottom:calc(var(--g) + env(safe-area-inset-bottom));right:calc(var(--g) + env(safe-area-inset-right))}
-.stage.max .hud{top:calc(var(--g) + env(safe-area-inset-top))}
 .stage:fullscreen{border-radius:0;border:0}
 .row{display:flex;gap:var(--g);align-items:center}
 .go{flex:1;height:44px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .25s,transform .15s}
@@ -78,8 +75,12 @@ details[open] summary svg{transform:rotate(90deg)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translate(-50%,20px);opacity:0;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--line);padding:10px 16px;border-radius:999px;font-size:13px;box-shadow:var(--shadow);transition:transform .3s,opacity .3s;z-index:9;pointer-events:none;white-space:nowrap}
 .toast.show{transform:translate(-50%,0);opacity:1}
 /* visor */
-.viewer .app{grid-template-rows:auto minmax(0,1fr)}
-.viewer .dock{display:none}
+.viewer .app{display:block;padding:0}
+.viewer header,.viewer .dock,.viewer .hud,.viewer .ctrls,.viewer .meter,.viewer .toast{display:none!important}
+.viewer,.viewer .stage{background:#000}
+.viewer .stage{position:fixed;inset:0;border:0;border-radius:0;box-shadow:none}
+.viewer .empty svg{display:none}
+.viewer .empty{color:#3a3a3e;font-size:12px}
 .big{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:var(--g);color:#8e8e93;font-size:13px}
 .big button{height:44px;padding:0 22px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
 @media(min-width:900px) and (min-aspect-ratio:4/3){
@@ -162,16 +163,17 @@ const video=$('video'),stage=$('stage');
 
 /* pantalla completa: nativa si existe (iPad, Mac, PC); en iPhone, a toda la pantalla dentro de la app */
 const fsOpen='<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',fsClose='<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>';
-const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)||stage.classList.contains('max');
+const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 function paintFs(){$('fsIco').innerHTML=isFs()?fsClose:fsOpen}
 $('fsBtn').onclick=()=>{
- if(isFs()){if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen();stage.classList.remove('max')}
- else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>stage.classList.add('max'));
- else if(stage.webkitRequestFullscreen)stage.webkitRequestFullscreen();
- else stage.classList.add('max');
- setTimeout(paintFs,60)};
+ if(document.fullscreenElement){document.exitFullscreen();return}
+ if(document.webkitFullscreenElement){document.webkitExitFullscreen();return}
+ const fsOk=document.fullscreenEnabled||document.webkitFullscreenEnabled;
+ if(fsOk&&stage.requestFullscreen)stage.requestFullscreen({navigationUI:'hide'}).catch(()=>video.webkitEnterFullscreen&&video.webkitEnterFullscreen());
+ else if(fsOk&&stage.webkitRequestFullscreen)stage.webkitRequestFullscreen();
+ else if(video.webkitEnterFullscreen){try{video.webkitEnterFullscreen()}catch(e){toast('Pulsa Iniciar o elige una cámara primero')}}
+ setTimeout(paintFs,80)};
 document.addEventListener('fullscreenchange',paintFs);document.addEventListener('webkitfullscreenchange',paintFs);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('max')){stage.classList.remove('max');paintFs()}});
 paintFs();
 
 const micOn='<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
@@ -308,28 +310,29 @@ function startSender(){
 
 /* ============ VISOR ============ */
 function startViewer(room){
- document.body.classList.add('viewer');
- $('title').textContent='Señal · '+room;$('sub').textContent='Visor';
- video.muted=true;
- $('emptyTxt').textContent='Esperando la señal del emisor…';
- /* en el visor el icono de micrófono es el altavoz */
- const spkOn='<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',spkOff='<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>';
- const paintSpk=()=>{$('micIco').innerHTML=video.muted?spkOff:spkOn;$('micBtn').classList.toggle('on',!video.muted);$('micBtn').title=video.muted?'Activar sonido':'Silenciar'};
- $('micBtn').onclick=()=>{video.muted=!video.muted;video.play().catch(()=>{});paintSpk()};paintSpk();$('meter').hidden=true;
+ document.body.classList.add('viewer');document.title='Señal · '+room;
+ $('emptyTxt').textContent='Esperando señal…';
+ /* sin interfaz: toque = activar sonido, doble toque = pantalla completa */
+ video.muted=false;
+ const tryPlay=()=>video.play().catch(()=>{video.muted=true;video.play().catch(()=>{})});
+ let lastTap=0;
+ stage.addEventListener('click',()=>{const now=Date.now();
+  if(now-lastTap<350){if(document.fullscreenElement)document.exitFullscreen();else if(stage.requestFullscreen&&document.fullscreenEnabled)stage.requestFullscreen().catch(()=>{});else if(video.webkitEnterFullscreen)try{video.webkitEnterFullscreen()}catch(e){}}
+  else if(video.muted){video.muted=false;video.play().catch(()=>{})}
+  lastTap=now});
  let peer,retry,lastBytes=0,lastT=0;
  function connect(){
-  if(typeof Peer==='undefined'){setState('Sin señalización');$('emptyTxt').textContent='No se pudo cargar PeerJS';return}
-  setState('Conectando','wait');
+  if(typeof Peer==='undefined'){$('emptyTxt').textContent='Sin conexión';return}
   peer=new Peer({debug:0});
   peer.on('open',()=>{const conn=peer.connect(PREFIX+room,{reliable:true});conn.on('close',()=>lost())});
   peer.on('call',call=>{
    call.answer();
-   call.on('stream',s=>{video.srcObject=s;$('empty').hidden=true;$('hud').hidden=false;$('hudViewers').hidden=true;setState('En vivo','live');video.play().catch(()=>{});stats(call.peerConnection)});
+   call.on('stream',s=>{video.srcObject=s;$('empty').hidden=true;tryPlay()});
    call.on('close',lost);
   });
-  peer.on('error',e=>{if(e.type==='peer-unavailable'){setState('Sin emisor');$('emptyTxt').textContent='El emisor no está en vivo. Reintentando…'}schedule()});
+  peer.on('error',()=>schedule());
  }
- function lost(){video.srcObject=null;$('empty').hidden=false;$('hud').hidden=true;$('emptyTxt').textContent='Señal perdida. Reintentando…';setState('Reconectando','wait');schedule()}
+ function lost(){video.srcObject=null;$('empty').hidden=false;$('emptyTxt').textContent='Esperando señal…';schedule()}
  function schedule(){clearTimeout(retry);retry=setTimeout(()=>{try{peer&&peer.destroy()}catch(e){}connect()},3000)}
  function stats(pc){const iv=setInterval(async()=>{if(!pc||pc.connectionState==='closed'){clearInterval(iv);return}const r=await pc.getStats();r.forEach(s=>{if(s.type==='inbound-rtp'&&s.kind==='video'){const now=s.timestamp,kb=lastT?((s.bytesReceived-lastBytes)*8/(now-lastT)):0;lastBytes=s.bytesReceived;lastT=now;$('hudRes').textContent=`${s.frameWidth||'—'}×${s.frameHeight||'—'} · ${Math.round(s.framesPerSecond||0)} fps`;$('hudRate').hidden=false;$('hudRate').textContent=(kb/1000).toFixed(1)+' Mbps'}})},1000)}
  connect();

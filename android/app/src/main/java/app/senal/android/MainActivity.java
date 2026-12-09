@@ -61,6 +61,8 @@ public class MainActivity extends Activity implements UvcSource.Listener {
     private CamSource cam;
     private final FrameHub hub = new FrameHub();
     private String activeNative;
+    private final RtmpPublisher rtmp = new RtmpPublisher();
+    private final AacEncoder aac = new AacEncoder(rtmp);
     private String shim;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -137,6 +139,8 @@ public class MainActivity extends Activity implements UvcSource.Listener {
     }
 
     @Override protected void onDestroy() {
+        aac.stop();
+        rtmp.stop();
         if (cam != null) cam.stop();
         if (uvc != null) uvc.release();
         if (web != null) { web.destroy(); }
@@ -340,6 +344,43 @@ public class MainActivity extends Activity implements UvcSource.Listener {
         }
 
         @JavascriptInterface public String uvcSettings() { return uvc.settingsJson(); }
+
+        // ---- salida RTMP: la página codifica el video (H.264) y entrega el audio en PCM
+
+        @JavascriptInterface public String rtmpStart(String url, String key) {
+            try {
+                rtmp.start(url, key);
+                aac.start(128);
+                return "";
+            } catch (IllegalArgumentException e) {
+                return e.getMessage();
+            } catch (Exception e) {
+                return "No se pudo iniciar RTMP";
+            }
+        }
+
+        @JavascriptInterface public void rtmpStop() {
+            aac.stop();
+            rtmp.stop();
+        }
+
+        @JavascriptInterface public String rtmpStatus() { return rtmp.statusJson(); }
+
+        @JavascriptInterface public void rtmpVideoParams(int w, int h, double fps, int kbps) { rtmp.setVideoParams(w, h, fps, kbps); }
+
+        @JavascriptInterface public void rtmpAudioParams(int kbps) { aac.start(kbps); }
+
+        @JavascriptInterface public void rtmpVideoConfig(String b64) {
+            try { rtmp.videoConfig(android.util.Base64.decode(b64, android.util.Base64.NO_WRAP)); } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface public void rtmpVideo(String b64, double tsMs, boolean key) {
+            try { rtmp.video(android.util.Base64.decode(b64, android.util.Base64.NO_WRAP), (long) tsMs, key); } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface public void rtmpAudio(String b64, double tsMs, int sampleRate, int channels) {
+            try { aac.feed(android.util.Base64.decode(b64, android.util.Base64.NO_WRAP), (long) (tsMs * 1000), sampleRate, channels); } catch (Exception ignored) { }
+        }
 
         @JavascriptInterface public void copy(String text) {
             runOnUiThread(() -> {

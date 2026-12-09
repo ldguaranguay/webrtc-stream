@@ -79,6 +79,14 @@ header{margin:0 calc(-1*max(var(--g),env(safe-area-inset-left)));padding:calc(en
 .link .icon{width:32px;height:32px}
 .srcs{display:contents}
 .srcs .sh,.srcbtn{display:none}
+.sel.in::after{display:none}
+.sel input{flex:1;min-width:0;height:100%;border:0;background:transparent;font-size:15px;font-weight:500;outline:none;color:inherit}
+.sel input::placeholder{color:var(--mute);font-weight:400}
+.sel .eye{width:28px;height:28px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--mute);flex:none;margin-right:-6px}
+.sel .eye svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.outseg{height:36px}.outseg button{height:28px}
+.outseg.web button[data-out=rtmp]{opacity:.45}
+body:not(.out-rtmp) .rtmp-only,body.out-rtmp .webrtc-only{display:none!important}
 #hudMic svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;flex:none}
 .lvl{display:inline-block;width:34px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
 .lvl b{display:block;height:100%;width:0;background:var(--green);border-radius:2px;transition:width .08s linear}
@@ -92,7 +100,7 @@ details[open] summary>svg{transform:rotate(90deg)}
 .adv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--g);margin-top:var(--g)}
 .adv .wide{grid-column:1/-1}
 .f{display:grid;gap:4px}
-.f select,.f input[type=text]{height:34px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:13px;width:100%;-webkit-appearance:none;appearance:none}
+.f select,.f input[type=text],.f input[type=password]{height:34px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:13px;width:100%;-webkit-appearance:none;appearance:none}
 .hint{font-size:11px;color:var(--mute);line-height:1.35}
 .seg2{display:grid;grid-template-columns:1fr 1fr;padding:3px;gap:3px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
 .seg2 button{height:28px;border:0;border-radius:999px;background:transparent;font-size:12px;font-weight:600;color:var(--mute);cursor:pointer;transition:background .25s,color .25s}
@@ -185,6 +193,11 @@ body.studio .sel select{font-size:14px;color:var(--gi)}
 body.studio .sel select option{background:#1c1c1e;color:#f3f3f5}
 body.studio .sel>svg{stroke:var(--gm)}
 body.studio .sel::after{border-color:var(--gm)}
+body.studio .sel input{font-size:14px;color:var(--gi)}
+body.studio .sel input::placeholder,body.studio .sel .eye{color:var(--gm)}
+body.studio .srcs .seg2{background:color-mix(in srgb,var(--gi) 8%,transparent);border-color:transparent}
+body.studio .srcs .seg2 button{color:var(--gm)}
+body.studio .srcs .seg2 button.on{background:color-mix(in srgb,var(--gi) 20%,transparent);color:var(--gi);box-shadow:none}
 body.studio .adv{margin-top:0}
 body.studio .adv .lbl,body.studio .adv .hint{color:var(--gm)}
 body.studio .adv .f select,body.studio .adv .f input{background:color-mix(in srgb,var(--gi) 8%,transparent);border-color:transparent;color:var(--gi)}
@@ -248,6 +261,9 @@ body.studio .toast{bottom:calc(var(--B) + var(--tray) + 68px)}
     <div class="sh">Fuentes</div>
    <label class="sel"><svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2l1.5-2h6l1.5 2h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg><select id="camSel" aria-label="Selecciona tu cámara"><option value="" disabled selected>Selecciona tu cámara</option></select></label>
    <label class="sel"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><select id="micSel" aria-label="Fuente de audio"><option value="" disabled selected>Selecciona el audio</option></select></label>
+   <div class="seg2 outseg" id="outSeg" role="tablist" aria-label="Salida"><button data-out="webrtc">WebRTC · enlace</button><button data-out="rtmp">RTMP · servidor</button></div>
+   <label class="sel in rtmp-only"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2.5"/><rect x="3" y="13" width="18" height="7" rx="2.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><input type="url" id="rtmpUrl" placeholder="rtmp://servidor/app" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" aria-label="Servidor RTMP"></label>
+   <label class="sel in rtmp-only"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg><input type="password" id="rtmpKey" placeholder="Clave de transmisión" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave de transmisión"><button type="button" class="eye" id="keyEye" title="Mostrar clave"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></label>
    </div>
    <div class="row">
     <button class="go" id="goBtn" aria-label="Iniciar"><i></i><svg viewBox="0 0 24 24" id="goIco"><path d="M7 5l12 7-12 7z"/></svg><span id="goTxt">Iniciar</span></button>
@@ -255,7 +271,7 @@ body.studio .toast{bottom:calc(var(--B) + var(--tray) + 68px)}
    <div class="link off" id="linkBox"><code id="linkTxt">El enlace aparece al iniciar</code><button class="icon" id="copyBtn" title="Copiar enlace"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
    <button class="icon srcbtn" id="srcBtn" title="Fuentes"><svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2l1.5-2h6l1.5 2h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
    <details id="adv">
-    <summary><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><svg class="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes avanzados<span class="ver">v8</span></summary>
+    <summary><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><svg class="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes avanzados<span class="ver">v9</span></summary>
     <div class="adv">
      <label class="f wide"><span class="lbl">Modo de red</span><select id="netSel">
       <option value="auto" selected>Automático · se adapta a la red</option>
@@ -266,8 +282,8 @@ body.studio .toast{bottom:calc(var(--B) + var(--tray) + 68px)}
      </select><span class="hint" id="netHint">Usa el códec por hardware del teléfono y ajusta el bitrate en tiempo real según la señal.</span></label>
      <label class="f"><span class="lbl">Resolución</span><select id="resSel"><option value="720">1280×720</option><option value="1080" selected>1920×1080</option><option value="2160">3840×2160</option></select></label>
      <label class="f"><span class="lbl">Cuadros por segundo</span><select id="fpsSel"><option>24</option><option>25</option><option selected>30</option><option>60</option></select></label>
-     <label class="f"><span class="lbl">Códec</span><select id="codecSel"><option value="">Automático (el más eficiente)</option><option value="H265">H.265 / HEVC</option><option value="H264">H.264</option><option value="AV1">AV1</option><option value="VP9">VP9</option><option value="VP8">VP8</option></select></label>
-     <label class="f"><span class="lbl">Sala</span><input type="text" id="roomIn" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <label class="f webrtc-only"><span class="lbl">Códec</span><select id="codecSel"><option value="">Automático (el más eficiente)</option><option value="H265">H.265 / HEVC</option><option value="H264">H.264</option><option value="AV1">AV1</option><option value="VP9">VP9</option><option value="VP8">VP8</option></select></label>
+     <label class="f webrtc-only"><span class="lbl">Sala</span><input type="text" id="roomIn" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
      <div class="f"><span class="lbl">Tema</span><div class="seg2" id="themeSeg"><button data-theme="dark">Oscuro</button><button data-theme="light">Claro</button></div></div>
      <div class="f"><span class="lbl">Diseño</span><div class="seg2" id="skinSeg"><button data-skin="studio">Estudio</button><button data-skin="classic">Clásico</button></div></div>
      <div class="sw"><span>Espejo en vista previa</span><span class="tg" id="mirrorTg" role="switch"></span></div>
@@ -282,7 +298,7 @@ body.studio .toast{bottom:calc(var(--B) + var(--tray) + 68px)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const VERSION='v8';
+const VERSION='v9';
 const $=id=>document.getElementById(id);
 const PREFIX='senal-lite-';
 /* STUN públicos + TURN de respaldo para redes que bloquean la conexión directa */
@@ -420,6 +436,7 @@ function startSender(){
   if(vt&&!$('camSel').value){const id=vt.getSettings().deviceId;if(id&&cams.some(d=>d.deviceId===id))$('camSel').value=id}
   if(at&&!$('micSel').value){const id=at.getSettings().deviceId;if(id&&mics.some(d=>d.deviceId===id))$('micSel').value=id}
   vt.onended=()=>{if(stream!==ns)return;toast(live?'La cámara se desconectó, reintentando…':'Reconectando la cámara…');setTimeout(()=>{if(stream===ns)openSource()},live?1200:600)};
+  if(R.on)rtmpAttach();
   paintMic();meter();updateHud();return true;
  }
 
@@ -485,12 +502,14 @@ function startSender(){
  function updateHud(){
   const s=stream?.getVideoTracks()[0]?.getSettings?.()||{};
   $('hudRes').textContent=(s.width&&s.height?`${s.width}×${s.height}`:'—')+(s.frameRate?` · ${Math.round(s.frameRate)} fps`:'');
+  if(out==='rtmp'){const st=R.stat&&R.stat.state;$('hudViewers').textContent=st==='live'?'RTMP · '+(R.stat.target||'servidor'):'RTMP';$('hudViewers').className='pill'+(st==='live'?' ok':'');return}
   $('hudViewers').textContent=calls.size+(calls.size===1?' visor':' visores');
   $('hudViewers').className='pill'+(calls.size?' ok':'');
  }
  /* indicador de red: bitrate real, latencia y pérdida */
  const prev=new Map();
  setInterval(async()=>{
+  if(R.on)return;
   if(!calls.size){paintNetIdle();return}
   let kbps=0,rtt=0,loss=0,n=0,limited='';
   for(const [id,c] of calls){const pc=c.peerConnection;if(!pc||pc.connectionState!=='connected')continue;
@@ -505,6 +524,163 @@ function startSender(){
  },1000);
  function paintNetIdle(){const m=mode(),br=(m.fixed||m.br[+$('resSel').value]||6000)/1000;$('bars').dataset.q=0;$('hudNetTxt').textContent='hasta '+br.toLocaleString('es',{maximumFractionDigits:1})+' Mbps'}
  const viewerUrl=r=>(window.SENAL_VER_BASE||new URL('ver.html',location.href.split('#')[0]).href.split('?')[0])+'#'+encodeURIComponent(r);
+
+ /* ===== salida: WebRTC (enlace para visores) o RTMP (servidor: YouTube, Facebook, MediaMTX, OBS…) =====
+    RTMP solo existe en la app de Android: un navegador no puede abrir conexiones RTMP. */
+ const NAT=window.SenalNative,canRtmp=!!(NAT&&NAT.rtmpStart);
+ let out=store.get('out')==='rtmp'&&canRtmp?'rtmp':'webrtc';
+ $('rtmpUrl').value=store.get('rtmpUrl')||'';$('rtmpKey').value=store.get('rtmpKey')||'';
+ function setOut(o,quiet){
+  if(o==='rtmp'&&!canRtmp){toast('RTMP solo funciona en la app de Android: el navegador no puede enviar RTMP');return}
+  if(live&&o!==out){toast('Detén la transmisión para cambiar la salida');return}
+  out=o;store.set('out',o);document.body.classList.toggle('out-rtmp',o==='rtmp');
+  document.querySelectorAll('#outSeg button').forEach(b=>b.classList.toggle('on',b.dataset.out===o));
+  if(!live)$('linkTxt').textContent=o==='rtmp'?'Escribe el servidor RTMP y pulsa Iniciar':'El enlace aparece al iniciar';
+  updateHud();if(!live)paintNetIdle();
+  if(!quiet)toast(o==='rtmp'?'Salida: servidor RTMP':'Salida: enlace WebRTC');
+ }
+ document.querySelectorAll('#outSeg button').forEach(b=>b.onclick=()=>setOut(b.dataset.out));
+ if(!canRtmp){$('outSeg').classList.add('web');$('outSeg').title='RTMP solo en la app de Android'}
+ ['rtmpUrl','rtmpKey'].forEach(id=>$(id).addEventListener('change',()=>store.set(id,$(id).value.trim())));
+ $('keyEye').onclick=e=>{e.preventDefault();const k=$('rtmpKey');k.type=k.type==='password'?'text':'password'};
+
+ const R={on:false,enc:null,cfgP:null,W:0,H:0,fps:30,t0:0,lastTs:-1e12,lastKey:-1e12,forceKey:true,vTrack:null,aTrack:null,vStop:null,aStop:null,poll:null,msg:'',stat:null};
+ const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+ const u8of=d=>ArrayBuffer.isView(d)?new Uint8Array(d.buffer,d.byteOffset,d.byteLength):new Uint8Array(d);
+ function rtmpTargets(){const m=mode(),h=+$('resSel').value;return{br:m.fixed||m.br[h]||6000,fps:m.fps||+$('fpsSel').value,maxH:m.h||0,abr:m.abr>=96?128:Math.max(64,m.abr*2)}}
+ /* H.264 por hardware del teléfono (RTMP solo admite H.264 + AAC) */
+ async function pickAvc(w,h,fps,br){
+  const px=w*h,lv=px>2228224?(fps>30?'34':'33'):px>983040?(fps>30?'2a':'28'):(fps>30?'20':'1f');
+  for(const p of ['6400','4d00','42e0'])for(const hw of ['prefer-hardware','no-preference'])for(const cbr of [true,false]){
+   const c={codec:'avc1.'+p+lv,width:w,height:h,bitrate:br*1000,framerate:fps,latencyMode:'realtime',hardwareAcceleration:hw,avc:{format:'avc'}};
+   if(cbr)c.bitrateMode='constant';
+   try{const r=await VideoEncoder.isConfigSupported(c);if(r.supported)return c}catch(e){}
+  }
+  return null;
+ }
+ async function rtmpEncoder(w,h){
+  const t=rtmpTargets();let W=w,H=h;
+  const sh=Math.min(w,h);if(t.maxH&&sh>t.maxH){const k=t.maxH/sh;W=Math.round(w*k);H=Math.round(h*k)}
+  W-=W%2;H-=H%2;
+  const cfg=await pickAvc(W,H,t.fps,t.br);
+  if(!R.on)return;
+  if(!cfg)throw new Error('Este teléfono no ofrece codificador H.264 para RTMP');
+  const enc=new VideoEncoder({output:onChunk,error:e=>rtmpFail('Falló el codificador de video'+(e&&e.message?': '+e.message:''))});
+  enc.configure(cfg);
+  R.W=W;R.H=H;R.fps=t.fps;R.forceKey=true;R.enc=enc;
+  NAT.rtmpVideoParams(W,H,t.fps,t.br);
+ }
+ function onChunk(chunk,meta){
+  if(!R.on)return;
+  const d=meta&&meta.decoderConfig&&meta.decoderConfig.description;
+  if(d)NAT.rtmpVideoConfig(b64(u8of(d)));
+  const buf=new Uint8Array(chunk.byteLength);chunk.copyTo(buf);
+  NAT.rtmpVideo(b64(buf),chunk.timestamp/1000,chunk.type==='key');
+ }
+ let cv=null,cx=null;
+ function onFrame(frame,off){
+  try{
+   if(!R.on)return;
+   const ts=frame.timestamp+off,fw=frame.displayWidth,fh=frame.displayHeight;
+   if(!R.enc){if(!R.cfgP)R.cfgP=rtmpEncoder(fw,fh).catch(e=>rtmpFail(e.message));return}
+   if(R.enc.state!=='configured')return;
+   if(ts-R.lastTs<1e6/R.fps*0.75)return;                 /* respeta los fps elegidos */
+   if(R.enc.encodeQueueSize>2){R.forceKey=true;return}    /* el codificador va atrasado: suelta cuadros */
+   R.lastTs=ts;
+   let vf;
+   if(fw===R.W&&fh===R.H)vf=new VideoFrame(frame,{timestamp:ts});
+   else{                                                  /* otro tamaño u orientación: se encaja sin deformar */
+    if(!cv){cv=new OffscreenCanvas(R.W,R.H);cx=cv.getContext('2d',{alpha:false})}
+    if(cv.width!==R.W||cv.height!==R.H){cv.width=R.W;cv.height=R.H}
+    const k=Math.min(R.W/fw,R.H/fh),dw=fw*k,dh=fh*k;
+    cx.fillStyle='#000';cx.fillRect(0,0,R.W,R.H);cx.drawImage(frame,(R.W-dw)/2,(R.H-dh)/2,dw,dh);
+    vf=new VideoFrame(cv,{timestamp:ts});
+   }
+   const key=R.forceKey||ts-R.lastKey>=2e6;               /* cuadro clave cada 2 s, como piden YouTube y Facebook */
+   if(key){R.forceKey=false;R.lastKey=ts}
+   R.enc.encode(vf,{keyFrame:key});vf.close();
+  }catch(e){}finally{try{frame.close()}catch(e){}}
+ }
+ function onAudio(ad,off){
+  try{
+   if(!R.on)return;
+   const n=ad.numberOfFrames,nc=ad.numberOfChannels,ch=Math.min(2,nc),pcm=new Int16Array(n*ch);
+   if(R.aTrack&&R.aTrack.enabled){
+    let planes=null;
+    try{planes=[];for(let c=0;c<ch;c++){const pl=new Float32Array(n);ad.copyTo(pl,{planeIndex:c,format:'f32-planar'});planes.push(pl)}}catch(e){planes=null}
+    if(planes){for(let c=0;c<ch;c++){const pl=planes[c];for(let i=0;i<n;i++){const v=pl[i];pcm[i*ch+c]=v<-1?-32767:v>1?32767:v*32767}}}
+    else if(/^(f32|s16)/.test(ad.format)){
+     const planar=/planar/.test(ad.format),f=/^f32/.test(ad.format),cv=v=>f?(v<-1?-32767:v>1?32767:v*32767):v;
+     if(planar){for(let c=0;c<ch;c++){const buf=f?new Float32Array(n):new Int16Array(n);ad.copyTo(buf,{planeIndex:c});for(let i=0;i<n;i++)pcm[i*ch+c]=cv(buf[i])}}
+     else{const buf=f?new Float32Array(n*nc):new Int16Array(n*nc);ad.copyTo(buf,{planeIndex:0});for(let i=0;i<n;i++)for(let c=0;c<ch;c++)pcm[i*ch+c]=cv(buf[i*nc+c])}
+    }
+   }
+   NAT.rtmpAudio(b64(new Uint8Array(pcm.buffer)),(ad.timestamp+off)/1000,ad.sampleRate,ch);
+  }catch(e){}finally{try{ad.close()}catch(e){}}
+ }
+ /* lee cada cuadro/bloque de audio de una pista (copia) sin tocar la vista previa */
+ function readTrack(track,onItem){
+  const tr=track.clone();let stopped=false,reader=null;
+  if(typeof MediaStreamTrackProcessor!=='undefined'){
+   reader=new MediaStreamTrackProcessor({track:tr}).readable.getReader();let off=null;
+   (async()=>{try{while(!stopped){const r=await reader.read();if(r.done)break;const v=r.value;if(stopped){v.close();break}if(off===null)off=(performance.now()-R.t0)*1000-v.timestamp;onItem(v,off)}}catch(e){}})();
+  }else if(track.kind==='video'){
+   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=new MediaStream([tr]);v.play().catch(()=>{});
+   const cb=()=>{if(stopped)return;try{onItem(new VideoFrame(v,{timestamp:0}),(performance.now()-R.t0)*1000)}catch(e){}v.requestVideoFrameCallback(cb)};
+   if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(cb);
+  }
+  return()=>{stopped=true;try{reader&&reader.cancel()}catch(e){}try{tr.stop()}catch(e){}};
+ }
+ /* cambia de cámara o de audio sin cortar la transmisión */
+ function rtmpAttach(){
+  if(!R.on||!stream)return;
+  const vt=stream.getVideoTracks()[0]||null,at=stream.getAudioTracks()[0]||null;
+  if(vt!==R.vTrack){R.vStop&&R.vStop();R.vTrack=vt;R.vStop=vt?readTrack(vt,onFrame):null;R.forceKey=true}
+  if(at!==R.aTrack){R.aStop&&R.aStop();R.aTrack=at;R.aStop=at?readTrack(at,onAudio):null}
+ }
+ async function startRtmp(){
+  const url=$('rtmpUrl').value.trim(),key=$('rtmpKey').value.trim();
+  if(!url){toast('Escribe la URL del servidor RTMP');if(document.body.classList.contains('studio')){$('adv').open=false;$('srcs').classList.add('open');syncSheet()}$('rtmpUrl').focus();return}
+  if(typeof VideoEncoder==='undefined'){toast('Actualiza «Android System WebView» desde Play Store para usar RTMP');return}
+  store.set('rtmpUrl',url);store.set('rtmpKey',key);
+  setState('Conectando','wait');
+  if(!stream&&!(await openSource())){setState('Listo');return}
+  const why=NAT.rtmpStart(url,key);
+  if(why){setState('Listo');toast(why);return}
+  Object.assign(R,{on:true,enc:null,cfgP:null,t0:performance.now(),lastTs:-1e12,lastKey:-1e12,forceKey:true,vTrack:null,aTrack:null,msg:'',stat:null});
+  NAT.rtmpAudioParams(rtmpTargets().abr);
+  live=true;liveSince=Date.now();setGo();holdWake();lockRtmp(true);
+  rtmpAttach();
+  $('linkTxt').textContent=url.replace(/\/+$/,'')+(key?'/••••••':'');$('linkBox').classList.remove('off');
+  R.poll=setInterval(rtmpPoll,1000);rtmpPoll();
+ }
+ function stopRtmp(){
+  if(!R.on&&!R.poll)return;
+  R.on=false;clearInterval(R.poll);R.poll=null;
+  R.vStop&&R.vStop();R.aStop&&R.aStop();R.vStop=R.aStop=null;R.vTrack=R.aTrack=null;
+  try{R.enc&&R.enc.state!=='closed'&&R.enc.close()}catch(e){}R.enc=null;R.cfgP=null;R.stat=null;
+  try{NAT.rtmpStop()}catch(e){}
+  lockRtmp(false);
+ }
+ function rtmpFail(m){if(!R.on)return;toast(m||'No se pudo transmitir por RTMP');stop()}
+ function lockRtmp(v){$('rtmpUrl').disabled=v;$('rtmpKey').disabled=v}
+ function rtmpPoll(){
+  if(!R.on)return;
+  let s={};try{s=JSON.parse(NAT.rtmpStatus())}catch(e){}
+  if(s.needKey)R.forceKey=true;
+  if(s.state==='live'){if(stateKind!=='live'||stateBase!=='En vivo')setState('En vivo','live');R.msg=''}
+  else if(s.state==='reconnecting')setState('Reconectando','wait');
+  else setState('Conectando','wait');
+  const m=String(s.message||'').replace(/^Reintentando: /,'');
+  if(s.state!=='live'&&m&&m!==R.msg&&!/^Conectando/.test(m)){R.msg=m;toast(m)}
+  R.stat=s;updateHud();paintRtmpNet();
+ }
+ function paintRtmpNet(){
+  const s=R.stat||{};
+  if(s.state!=='live'){$('bars').dataset.q=0;$('hudNetTxt').textContent=s.state==='reconnecting'?'sin conexión':'conectando…';return}
+  $('bars').dataset.q=s.queueMs>1500?1:s.queueMs>400?2:3;
+  $('hudNetTxt').textContent=((s.kbps||0)/1000).toFixed(1)+' Mbps'+(s.queueMs>400?' · cola '+(s.queueMs/1000).toFixed(1)+' s':'');
+ }
 
  /* ===== conexión con reconexión automática ===== */
  function handleCall(conn){
@@ -532,6 +708,7 @@ function startSender(){
  addEventListener('online',()=>{if(live&&(!peer||peer.disconnected||peer.destroyed)){retries=0;connectPeer()}});
 
  async function start(){
+  if(out==='rtmp')return startRtmp();
   room=($('roomIn').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'')||Math.random().toString(36).slice(2,8));
   $('roomIn').value=room;store.set('room',room);
   setState('Conectando','wait');
@@ -541,15 +718,16 @@ function startSender(){
   connectPeer();
  }
  function stop(){
+  stopRtmp();
   live=false;liveSince=0;clearTimeout(retryT);for(const c of calls.values())try{c.close()}catch(e){}calls.clear();
   if(peer){peer.destroy();peer=null}
   dropWake();setState('Listo');setGo();$('roomIn').disabled=false;
-  $('linkBox').classList.add('off');$('linkTxt').textContent='El enlace aparece al iniciar';updateHud();
+  $('linkBox').classList.add('off');$('linkTxt').textContent=out==='rtmp'?'Escribe el servidor RTMP y pulsa Iniciar':'El enlace aparece al iniciar';updateHud();
  }
  function setGo(){$('goBtn').classList.toggle('stop',live);$('goTxt').textContent=live?'Detener':'Iniciar';$('goBtn').setAttribute('aria-label',live?'Detener':'Iniciar');$('goIco').innerHTML=live?'<rect x="6" y="6" width="12" height="12" rx="2.5"/>':'<path d="M7 5l12 7-12 7z"/>'}
  $('goBtn').onclick=()=>live?stop():start();
- $('copyBtn').onclick=async()=>{const u=$('linkTxt').textContent;try{await navigator.clipboard.writeText(u);toast('Enlace copiado')}catch(e){if(navigator.share)navigator.share({url:u}).catch(()=>{});else toast(u)}};
- paintMic();listDevices();paintNetIdle();
+ $('copyBtn').onclick=async()=>{const u=out==='rtmp'?$('rtmpUrl').value.trim():$('linkTxt').textContent;try{await navigator.clipboard.writeText(u);toast('Enlace copiado')}catch(e){if(navigator.share)navigator.share({url:u}).catch(()=>{});else toast(u)}};
+ paintMic();listDevices();setOut(out,true);paintNetIdle();
  setInterval(()=>{if(stream)updateHud()},2000);
  navigator.permissions?.query({name:'camera'}).then(p=>{if(p.state==='granted')openSource()}).catch(()=>{});
 }

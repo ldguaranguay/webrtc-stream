@@ -63,7 +63,7 @@ jobs:
           gh release create "$TAG" senal-android.apk \
             --target "$GITHUB_SHA" --prerelease \
             --title "Señal para Android (${GITHUB_REF_NAME})" \
-            --notes "APK de Señal v8 para Android, compilado desde ${GITHUB_SHA::7}."
+            --notes "APK de Señal v9 para Android (WebRTC + RTMP), compilado desde ${GITHUB_SHA::7}."
 
       # Registro de la compilación, para poder revisarlo si algo falla.
       - name: Publicar registro
